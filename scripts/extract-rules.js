@@ -12,7 +12,8 @@
  * Usage:
  *   cd scripts
  *   npm install
- *   npm run extract-rules
+ *   npm run extract-rules                    (links point to the default ref, see DEFAULT_REF)
+ *   npm run extract-rules -- --ref v5.0.1    (links point to another tag or branch)
  */
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'fs';
@@ -28,7 +29,15 @@ const OUTPUT_DIR = join(ROOT_DIR, 'output');
 
 // GitHub repository base URL (used to build links in AsciiDoc output)
 const GITHUB_REPO_URL = 'https://github.com/OP-TED/espd-validation-schematron';
-const GITHUB_BRANCH = 'feature/testing_and_doc';
+
+// Git ref (release tag or branch) that the source links point to. Links should
+// target the release tag that matches the documented version, not a mutable branch.
+// Override with:  npm run extract-rules -- --ref v5.0.1
+//            or:  SCHEMATRON_REF=v5.0.1 npm run extract-rules
+const DEFAULT_REF = 'v5.0.0';
+const refArgIdx = process.argv.indexOf('--ref');
+const GITHUB_REF =
+  (refArgIdx !== -1 && process.argv[refArgIdx + 1]) || process.env.SCHEMATRON_REF || DEFAULT_REF;
 
 // Directories containing .sch source files (relative to ROOT_DIR)
 const SCH_DIRS = [
@@ -271,7 +280,7 @@ function toAsciiDoc(rules) {
 
   for (const r of rules) {
     const severityIcon = r.severity === 'fatal' ? '🔴' : r.severity === 'error' ? '🟠' : '🟡';
-    const sourceUrl = `${GITHUB_REPO_URL}/blob/${GITHUB_BRANCH}/${r.sourceFile}`;
+    const sourceUrl = `${GITHUB_REPO_URL}/blob/${GITHUB_REF}/${r.sourceFile}`;
 
     lines.push(`[[${r.id}]]`);
     lines.push(`[.rule]`);
